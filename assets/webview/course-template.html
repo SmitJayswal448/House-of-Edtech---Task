@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Course Content</title>
+    <style>
+        :root {
+            --primary: #7C6FF7;
+            --background: #F8F7FF;
+            --surface: #FFFFFF;
+            --text: #2D2D3A;
+            --muted: #8E8EA0;
+            --border: #EFEFEF;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background-color: var(--background); 
+            color: var(--text); 
+            margin: 0; 
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+        h1 { font-size: 24px; margin-bottom: 8px; color: var(--text); }
+        .instructor { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+        
+        .progress-section { 
+            position: sticky; 
+            top: 0; 
+            background: var(--background); 
+            padding: 10px 0; 
+            z-index: 10;
+        }
+        .progress-container { height: 10px; background: #EAE8FD; border-radius: 5px; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .progress-text { font-size: 12px; color: var(--primary); font-weight: bold; margin-bottom: 5px; text-align: right; }
+
+        .card { 
+            background: var(--surface); 
+            border-radius: 24px; 
+            padding: 20px; 
+            box-shadow: 0 4px 12px rgba(124, 111, 247, 0.05); 
+            margin-bottom: 20px; 
+            border: 1px solid var(--border);
+        }
+        
+        .lesson-list { list-style: none; padding: 0; margin: 0; }
+        .lesson-item { 
+            display: flex; 
+            align-items: center; 
+            padding: 16px 0; 
+            border-bottom: 1px solid var(--border);
+        }
+        .lesson-item:last-child { border-bottom: none; }
+        
+        .checkbox-container {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            margin-right: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .checkbox-container.checked { background: var(--primary); }
+        .checkbox-container.checked::after {
+            content: '✓';
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .lesson-info { flex: 1; }
+        .lesson-title { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+        .lesson-meta { color: var(--muted); font-size: 12px; }
+
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+        }
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 16px;
+            font-weight: bold;
+            font-size: 16px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        #loading {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--background);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">✨ Preparing your learning path...</div>
+    
+    <div id="app" style="display:none;">
+        <div class="progress-section">
+            <div id="progressText" class="progress-text">0% Complete</div>
+            <div class="progress-container">
+                <div id="pb" class="progress-bar"></div>
+            </div>
+        </div>
+
+        <h1 id="courseTitle">Loading...</h1>
+        <div id="courseInstructor" class="instructor">by Instructor</div>
+
+        <div class="card">
+            <div id="lessonList" class="lesson-list"></div>
+        </div>
+        
+        <div class="footer">
+            <button class="btn" onclick="finishCourse()">Finish Course</button>
+        </div>
+    </div>
+
+    <script>
+        let lessons = [
+            { id: 1, title: 'Welcome to the Course', duration: '5:00', completed: false },
+            { id: 2, title: 'Fundamentals & Setup', duration: '12:30', completed: false },
+            { id: 3, title: 'Deep Dive into Concepts', duration: '45:00', completed: false },
+            { id: 4, title: 'Interactive Workshop', duration: '30:00', completed: false },
+            { id: 5, title: 'Final Assessment', duration: '15:00', completed: false }
+        ];
+
+        window.addEventListener('message', (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                if (data.type === 'COURSE_DATA') {
+                    initApp(data.payload);
+                }
+            } catch (e) {}
+        });
+
+        function initApp(course) {
+            document.getElementById('courseTitle').innerText = course.title;
+            document.getElementById('courseInstructor').innerText = 'by ' + course.instructor.name;
+            renderLessons();
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('app').style.display = 'block';
+            
+            // Notify native that content is ready
+            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'CONTENT_READY' }));
+        }
+
+        function renderLessons() {
+            const list = document.getElementById('lessonList');
+            list.innerHTML = lessons.map(lesson => `
+                <div class="lesson-item" onclick="toggleLesson(${lesson.id})">
+                    <div class="checkbox-container ${lesson.completed ? 'checked' : ''}"></div>
+                    <div class="lesson-info">
+                        <div class="lesson-title">${lesson.title}</div>
+                        <div class="lesson-meta">${lesson.duration}</div>
+                    </div>
+                </div>
+            `).join('');
+            updateProgress();
+        }
+
+        function toggleLesson(id) {
+            const lesson = lessons.find(l => l.id === id);
+            lesson.completed = !lesson.completed;
+            renderLessons();
+        }
+
+        function updateProgress() {
+            const completedCount = lessons.filter(l => l.completed).length;
+            const progress = (completedCount / lessons.length) * 100;
+            document.getElementById('pb').style.width = progress + '%';
+            document.getElementById('progressText').innerText = Math.round(progress) + '% Complete';
+            
+            window.ReactNativeWebView.postMessage(JSON.stringify({
+                type: 'PROGRESS_UPDATE',
+                value: progress / 100
+            }));
+        }
+
+        function finishCourse() {
+            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'FINISH_COURSE' }));
+        }
+    </script>
+</body>
+</html>
