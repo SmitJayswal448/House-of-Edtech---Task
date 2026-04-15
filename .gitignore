@@ -32,10 +32,10 @@ yarn-error.*
 
 # local env files
 # Env file is kept in repo to let you complete the setup as this is a task for interview purpose otherwise I dont push env file's as they contain sensitive data.
-# .env
-# .env.local
-# .env.local.*
-# !.env.example
+.env
+.env.local
+.env.local.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
